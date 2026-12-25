@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, AlertCircle, CalendarDays, FileText } from 'lucide-react';
+import { readApiJson } from '../lib/asset.ts';
 import type {
   AuthUser,
   BookingRecord,
@@ -40,12 +41,12 @@ export function PortalView({
       const res = await fetch('/api/portal/me', {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
-      const data = (await res.json()) as {
+      const data = await readApiJson<{
         error?: string;
         user?: AuthUser;
         enquiries?: EnquiryRecord[];
         bookings?: BookingRecord[];
-      };
+      }>(res);
       if (!res.ok) {
         if (res.status === 401) {
           onAuthChange(null, null);
@@ -82,11 +83,11 @@ export function PortalView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const data = (await res.json()) as {
+      const data = await readApiJson<{
         error?: string;
         token?: string;
         user?: AuthUser;
-      };
+      }>(res);
       if (!res.ok || !data.token || !data.user) {
         throw new Error(data.error || 'Authentication failed.');
       }
@@ -118,7 +119,7 @@ export function PortalView({
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await readApiJson<{ error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Could not cancel booking.');
       await loadPortalData(token);
     } catch (err) {

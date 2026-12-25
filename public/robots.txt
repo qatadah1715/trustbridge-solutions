@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /portal
-Disallow: /api/
+Disallow: /trustbridge-solutions/admin
+Disallow: /trustbridge-solutions/portal
 
-Sitemap: /sitemap.xml
+Sitemap: https://qatadah1715.github.io/trustbridge-solutions/sitemap.xml

@@ -1,5 +1,6 @@
 import { Mail, Phone, MessageSquare, MapPin } from 'lucide-react';
 import { BrandMark } from './BrandMark.tsx';
+import { withBase } from '../lib/asset.ts';
 import type { PageRoute, PublicBusinessConfig } from '../lib/types.ts';
 
 interface FooterProps {
@@ -135,11 +136,11 @@ export function Footer({ onNavigate, config }: FooterProps) {
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
           <p>© {year} TrustBridge Solutions. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <a href="/sitemap.xml" className="hover:text-white transition-colors">
+            <a href={withBase('/sitemap.xml')} className="hover:text-white transition-colors">
               XML Sitemap
             </a>
             <span aria-hidden="true">·</span>
-            <a href="/robots.txt" className="hover:text-white transition-colors">
+            <a href={withBase('/robots.txt')} className="hover:text-white transition-colors">
               Robots.txt
             </a>
           </div>

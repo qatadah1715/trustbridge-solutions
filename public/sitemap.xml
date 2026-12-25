@@ -1,47 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/services</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/services</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/packages</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/packages</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/work</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/work</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/booking</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/process</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/booking</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/contact</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/contact</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/delivery</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/delivery</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/privacy</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://YOUR_DOMAIN_PLACEHOLDER/terms</loc>
+    <loc>https://qatadah1715.github.io/trustbridge-solutions/terms</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

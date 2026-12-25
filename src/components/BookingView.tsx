@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, Clock, CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { readApiJson } from '../lib/asset.ts';
 import type { PackageTier, PageRoute, PublicBusinessConfig } from '../lib/types.ts';
 
 interface BookingViewProps {
@@ -67,7 +68,7 @@ export function BookingView({
         const res = await fetch(
           `/api/bookings/available-slots?date=${encodeURIComponent(date)}`
         );
-        const data = (await res.json()) as { slots?: SlotInfo[]; error?: string };
+        const data = await readApiJson<{ slots?: SlotInfo[]; error?: string }>(res);
         if (!res.ok) {
           throw new Error(data.error || 'Could not load available slots.');
         }
@@ -122,7 +123,7 @@ export function BookingView({
           notes,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await readApiJson<{
         error?: string;
         message?: string;
         booking?: {
@@ -130,7 +131,7 @@ export function BookingView({
           preferredDate: string;
           preferredTime: string;
         };
-      };
+      }>(res);
       if (!res.ok || !data.booking) {
         throw new Error(data.error || 'Booking failed. Please review your details.');
       }

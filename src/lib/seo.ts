@@ -1,4 +1,5 @@
 import type { PageRoute } from './types.ts';
+import { toRoutePath } from './asset.ts';
 
 interface RouteMeta {
   title: string;
@@ -83,7 +84,7 @@ export function applyRouteSeo(route: PageRoute): void {
   setMeta('meta[name="twitter:title"]', meta.title);
   setMeta('meta[name="twitter:description"]', meta.description);
 
-  const canonicalUrl = `${window.location.origin}${route}`;
+  const canonicalUrl = `${window.location.origin}${toRoutePath(route)}`;
   let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!canonical) {
     canonical = document.createElement('link');

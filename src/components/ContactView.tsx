@@ -7,6 +7,7 @@ import {
   AlertCircle,
   CreditCard,
 } from 'lucide-react';
+import { readApiJson } from '../lib/asset.ts';
 import type { Currency, PackageTier, PublicBusinessConfig } from '../lib/types.ts';
 
 interface ContactViewProps {
@@ -76,12 +77,12 @@ export function ContactView({
           website,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await readApiJson<{
         error?: string;
         reference?: string;
         message?: string;
         smtpConfigured?: boolean;
-      };
+      }>(res);
       if (!res.ok || !data.reference) {
         throw new Error(data.error || 'Could not submit enquiry. Please check your input.');
       }
@@ -109,7 +110,7 @@ export function ContactView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ packageTier }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await readApiJson<{ error?: string }>(res);
       setPaymentNotice(
         data.error || 'Online payment requires Stripe server configuration.'
       );

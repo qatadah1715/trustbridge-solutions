@@ -21,6 +21,7 @@ import {
   SHOWCASE_PROJECTS,
 } from './lib/catalog.ts';
 import { applyRouteSeo } from './lib/seo.ts';
+import { readApiJson, stripBase, toRoutePath } from './lib/asset.ts';
 import type {
   AuthUser,
   Currency,
@@ -45,7 +46,7 @@ const VALID_ROUTES: PageRoute[] = [
 ];
 
 function readCurrentRoute(): PageRoute {
-  const path = window.location.pathname as PageRoute;
+  const path = stripBase(window.location.pathname) as PageRoute;
   return VALID_ROUTES.includes(path) ? path : '/';
 }
 
@@ -65,8 +66,9 @@ export default function App() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
 
   const navigate = useCallback((target: PageRoute) => {
-    if (window.location.pathname !== target) {
-      window.history.pushState({}, '', target);
+    const fullPath = toRoutePath(target);
+    if (window.location.pathname !== fullPath) {
+      window.history.pushState({}, '', fullPath);
     }
     setRoute(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -91,8 +93,8 @@ export default function App() {
   useEffect(() => {
     let active = true;
     fetch('/api/catalog')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { business?: PublicBusinessConfig } | null) => {
+      .then((res) => (res.ok ? readApiJson<{ business?: PublicBusinessConfig }>(res) : null))
+      .then((data) => {
         if (active && data?.business) {
           setBusinessConfig(data.business);
         }

@@ -4,16 +4,18 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const GITHUB_PAGES_BASE = '/trustbridge-solutions/';
+
 export default defineConfig(() => {
   return {
+    base: GITHUB_PAGES_BASE,
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ and prepares SPA fallback + .nojekyll
+      // so root-relative asset URLs resolve under /trustbridge-solutions/ on GitHub Pages.
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'prepare-github-pages-dist',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
@@ -24,6 +26,16 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          // SPA fallback so refreshing or opening deep routes works on GitHub Pages.
+          const indexHtml = path.resolve(distDir, 'index.html');
+          const notFoundHtml = path.resolve(distDir, '404.html');
+          if (fs.existsSync(indexHtml)) {
+            fs.copyFileSync(indexHtml, notFoundHtml);
+          }
+          // Prevent Jekyll from ignoring directories or static assets.
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(path.resolve(distDir, '.nojekyll'), '', 'utf8');
           }
         },
       },
@@ -36,7 +48,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

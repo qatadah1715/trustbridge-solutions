@@ -7,6 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
+import { readApiJson } from '../lib/asset.ts';
 import type {
   AdminOverviewResponse,
   BookingStatus,
@@ -41,10 +42,10 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     async function checkStatus() {
       try {
         const res = await fetch('/api/admin/status');
-        const data = (await res.json()) as {
+        const data = await readApiJson<{
           configured?: boolean;
           managedByEnv?: boolean;
-        };
+        }>(res);
         if (active) {
           setConfigured(Boolean(data.configured));
           setManagedByEnv(Boolean(data.managedByEnv));
@@ -68,7 +69,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
       const res = await fetch('/api/admin/overview', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = (await res.json()) as AdminOverviewResponse & { error?: string };
+      const data = await readApiJson<AdminOverviewResponse & { error?: string }>(res);
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
           onAdminTokenChange(null);
@@ -112,7 +113,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
-      const data = (await res.json()) as { token?: string; error?: string };
+      const data = await readApiJson<{ token?: string; error?: string }>(res);
       if (!res.ok || !data.token) {
         throw new Error(data.error || 'Admin setup failed.');
       }
@@ -137,7 +138,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
       });
-      const data = (await res.json()) as { token?: string; error?: string };
+      const data = await readApiJson<{ token?: string; error?: string }>(res);
       if (!res.ok || !data.token) {
         throw new Error(data.error || 'Invalid admin password.');
       }
