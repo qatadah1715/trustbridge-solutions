@@ -52,10 +52,13 @@ export function Footer({ onNavigate, config }: FooterProps) {
             <ul className="space-y-2.5 text-sm">
               {(
                 [
+                  ['About Us', '/about'],
                   ['Services', '/services'],
+                  ['Why Choose Us', '/why-us'],
                   ['Packages & Pricing', '/packages'],
                   ['Selected Work', '/work'],
                   ['Our Process', '/process'],
+                  ['FAQ', '/faq'],
                 ] as Array<[string, PageRoute]>
               ).map(([label, target]) => (
                 <li key={target}>

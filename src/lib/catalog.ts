@@ -12,8 +12,8 @@ export const PACKAGES: ServicePackage[] = [
     kicker: 'Start here',
     summary: 'A clean online presence for a small business getting started.',
     usdPrice: '$199',
-    usdReference: 'Ref. $398',
-    usdSavingsLabel: 'Introductory estimate · save $199',
+    usdReference: '',
+    usdSavingsLabel: '',
     qarPrice: 'QAR 700',
     qarNote: 'Starting estimate in Qatari riyals',
     billingLabel: 'starting from',
@@ -32,8 +32,8 @@ export const PACKAGES: ServicePackage[] = [
     kicker: 'For growing businesses',
     summary: 'A stronger website to present your services and convert enquiries.',
     usdPrice: '$449',
-    usdReference: 'Ref. $898',
-    usdSavingsLabel: 'Introductory estimate · save $449',
+    usdReference: '',
+    usdSavingsLabel: '',
     qarPrice: 'QAR 1,500',
     qarNote: 'Starting estimate in Qatari riyals',
     billingLabel: 'starting from',
@@ -52,9 +52,9 @@ export const PACKAGES: ServicePackage[] = [
     tier: 'Premium',
     kicker: 'Most complete',
     summary: 'A polished, conversion-focused platform for ambitious brands.',
-    usdPrice: '$699+',
-    usdReference: 'Ref. $1,398+',
-    usdSavingsLabel: 'Introductory estimate · save from $699',
+    usdPrice: '$1,111',
+    usdReference: '',
+    usdSavingsLabel: '',
     qarPrice: 'QAR 2,500+',
     qarNote: 'Scoped estimate in Qatari riyals',
     billingLabel: 'scoped quote',
@@ -75,9 +75,10 @@ export const PACKAGES: ServicePackage[] = [
     tier: 'Enterprise',
     kicker: 'Custom platforms',
     summary: 'Connected web applications for businesses with complex workflows.',
-    usdPrice: '$1,399+',
-    usdReference: 'Ref. $2,798+',
-    usdSavingsLabel: 'Introductory estimate · save from $1,399',
+    usdPricePrefix: 'Starting from',
+    usdPrice: '$1,999',
+    usdReference: '',
+    usdSavingsLabel: '',
     qarPrice: 'QAR 5,000+',
     qarNote: 'Custom proposal after discovery',
     billingLabel: 'custom quote',
@@ -96,37 +97,70 @@ export const PACKAGES: ServicePackage[] = [
 export const SERVICES: ServiceItem[] = [
   {
     id: 'web-design',
+    route: '/services/web-design',
     index: '01',
     category: 'Web Design',
     title: 'Responsive Business Websites',
     summary:
       'Clear information architecture, custom visual systems, and mobile-first layouts built so prospective customers quickly understand what you offer and how to reach you.',
+    longSummary:
+      'Your website is often the first place a customer evaluates your credibility. We design structured, mobile-first business websites tailored to your real services, brand identity, and customer journey—making it straightforward for visitors to trust your business and get in touch on any device.',
+    audience:
+      'Small businesses, service providers, agencies, and growing companies that need a modern website built to earn trust and generate direct enquiries.',
+    benefits: [
+      'Consistent visual hierarchy that highlights your core value within seconds',
+      'Smooth, readable layouts across phones, tablets, laptops, and large monitors',
+      'Prominent WhatsApp, email, and click-to-call actions placed where visitors decide',
+      'Semantic HTML and accessible contrast for every visitor',
+    ],
     deliverables: [
       'Custom layout & brand alignment',
       'Mobile, tablet & desktop breakpoints',
-      'Accessible navigation and forms',
+      'Accessible navigation and contact flows',
     ],
   },
   {
     id: 'booking-portals',
+    route: '/services/booking-portals',
     index: '02',
     category: 'Systems',
     title: 'Booking Systems & Portals',
     summary:
       'Functional consultation scheduling, authenticated customer portals, and role-protected admin dashboards backed by server-side validation and persistent data storage.',
+    longSummary:
+      'When your business needs more than brochure pages, we build structured web applications with real backend logic—including appointment slot availability checks, customer accounts, and role-protected admin management screens so you can manage requests cleanly.',
+    audience:
+      'Service firms, consultancies, clinics, studios, and B2B teams looking to organize bookings or customer records inside one reliable platform.',
+    benefits: [
+      'Prevents double-booked consultation slots with server-side conflict checks',
+      'Password hashing with scrypt and unique salt for secure customer authentication',
+      'In-memory Bearer session tokens and role-protected admin management endpoints',
+      'Clear separation between public website pages and backend API routes',
+    ],
     deliverables: [
       'Real-time slot conflict checks',
       'Secure password hashing & sessions',
-      'Enquiry & booking management views',
+      'Protected client & admin management views',
     ],
   },
   {
     id: 'seo-foundations',
+    route: '/services/seo-foundations',
     index: '03',
     category: 'Growth',
     title: 'SEO & Performance Foundations',
     summary:
       'Semantic HTML, descriptive page titles, meta descriptions, XML sitemaps, robots.txt, and structured data prepared honestly for search discovery—never promising guaranteed rankings.',
+    longSummary:
+      'Good technical SEO starts with clean structure, fast rendering, and honest metadata. Every page we deliver is prepared with unique titles, concise descriptions, logical heading hierarchy, OpenGraph social cards, canonical URLs, and crawlable sitemap files ready for Google Search Console submission.',
+    audience:
+      'Businesses targeting customers in Qatar, Sri Lanka, or international markets that want clean indexing readiness without inflated ranking promises.',
+    benefits: [
+      'Unique SEO titles, meta descriptions, and canonical tags across every route',
+      'Schema.org JSON-LD structured data describing your services and FAQs',
+      'XML sitemap and robots.txt configured for clean search engine crawling',
+      'Optimised local assets, lazy loading, and responsive image sizing',
+    ],
     deliverables: [
       'Schema.org JSON-LD markup',
       'Dynamic sitemap & OpenGraph tags',
@@ -135,16 +169,50 @@ export const SERVICES: ServiceItem[] = [
   },
   {
     id: 'delivery-qa',
+    route: '/services/delivery-qa',
     index: '04',
     category: 'Delivery',
     title: 'QA Audit & Client Handover',
     summary:
       'Every project ships with clean source code, environment configuration templates, deployment guidance, and a candid testing report documenting what still needs external credentials.',
+    longSummary:
+      'A website is only ready for launch once links, layouts, metadata, and security basics have been carefully checked. We deliver complete source code with practical documentation covering installation, hosting, domain DNS setup, environment variables, and ongoing maintenance.',
+    audience:
+      'Business owners and teams who want full ownership of their source code plus clear, honest documentation on how to deploy and maintain it.',
+    benefits: [
+      'Complete, readable codebase with zero vendor lock-in',
+      'Clear .env.example template separating secrets from source code',
+      'Transparent QA report marking passed checks and external setup items',
+      'Deployment instructions covering GitHub Pages, Node.js hosting, and custom domains',
+    ],
     deliverables: [
       'Functional & responsive QA checklist',
       'Hosting & domain connection guide',
       'Clear post-launch maintenance notes',
     ],
+  },
+];
+
+export const WHY_CHOOSE_ITEMS = [
+  {
+    title: 'Direct Communication, Zero Friction',
+    summary:
+      'Reach us straight on WhatsApp (+94 72 299 9820) or email (qatadah1715@gmail.com) instead of waiting behind ticket queues or generic forms.',
+  },
+  {
+    title: 'Transparent Scope & Currency Options',
+    summary:
+      'Compare Basic, Professional, Premium, and Enterprise starting estimates in both USD and QAR before committing to a written proposal.',
+  },
+  {
+    title: 'Honest Integrations & Claims',
+    summary:
+      'We never invent reviews, fake statistics, guaranteed Google rankings, or simulated payment confirmations. External keys are disclosed clearly.',
+  },
+  {
+    title: 'Complete Source Code Ownership',
+    summary:
+      'Every deliverable includes clean, documented code, SEO foundations, environment examples, and a candid QA handover report.',
   },
 ];
 
@@ -242,7 +310,7 @@ export const FAQS: FaqItem[] = [
     id: 'faq-whatsapp',
     question: 'Can you add WhatsApp, phone, and online booking?',
     answer:
-      'Yes. Click-to-call (+94722999820), direct WhatsApp messaging, and the built-in consultation booking workflow are active and can be updated anytime via server environment variables.',
+      'Yes. Direct WhatsApp messaging (+94 72 299 9820), direct email (qatadah1715@gmail.com), click-to-call links, and the optional booking workflow are ready and can be customized anytime via environment variables.',
   },
   {
     id: 'faq-payments',
@@ -290,14 +358,14 @@ export const DELIVERY_CHECKLIST = {
     {
       name: 'Contact Email & SMTP',
       envVars: 'CONTACT_RECEIVER_EMAIL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS',
-      status: 'Placeholder Active',
-      note: 'Enquiries save to the server database immediately. Outbound email notifications require SMTP credentials.',
+      status: 'Email Active (qatadah1715@gmail.com)',
+      note: 'Direct email links open qatadah1715@gmail.com with a pre-filled subject. Outbound server SMTP notifications require SMTP credentials.',
     },
     {
       name: 'WhatsApp & Phone Links',
       envVars: 'BUSINESS_WHATSAPP_NUMBER, BUSINESS_PHONE_NUMBER',
-      status: 'Active (+94722999820)',
-      note: 'Confirmed with phone and WhatsApp number +94722999820 (wa.me/94722999820). Override via environment variables anytime.',
+      status: 'Active (+94 72 299 9820)',
+      note: 'Direct WhatsApp links open wa.me/94722999820 with a pre-filled enquiry message. Override via environment variables anytime.',
     },
     {
       name: 'Online Payments (Stripe)',
@@ -319,16 +387,16 @@ export const DELIVERY_CHECKLIST = {
     },
   ],
   qaTests: [
-    { area: 'All routes & navigation', result: 'Pass', detail: 'Home, Services, Packages, Work, Process, Booking, Contact, Portal, Admin, Delivery, Privacy, and Terms render cleanly via SPA routing.' },
-    { area: 'Enquiry form backend submission', result: 'Pass', detail: 'Validates required fields, email format, and message length; persists to server store and returns reference ID or clear error.' },
+    { area: 'All routes & navigation', result: 'Pass', detail: 'Home, About, Services, Individual Service Pages, Why Choose Us, Packages, Work, Process, FAQ, Booking, Contact, Portal, Admin, Delivery, Privacy, and Terms render cleanly via SPA routing.' },
+    { area: 'Direct Contact page (no old enquiry form)', result: 'Pass', detail: 'Old enquiry form and POST /api/enquiries route removed completely; replaced with clickable WhatsApp and Email contact cards.' },
     { area: 'Consultation booking & slot conflict check', result: 'Pass', detail: 'Queries live slot availability per date, rejects double-booked slots with HTTP 409, and saves confirmed booking reference.' },
     { area: 'Customer registration & login', result: 'Pass', detail: 'Hashes passwords with crypto.scryptSync + unique random salt; verifies with timingSafeEqual; holds Bearer token in JS memory only.' },
     { area: 'Admin setup & protected dashboard', result: 'Pass', detail: 'One-time bootstrap form hashes initial admin password when ADMIN_PASSCODE is unset; locks permanently once claimed.' },
     { area: 'No fake payment / success states', result: 'Pass', detail: 'Stripe endpoint returns clear 503 notice until configured; forms never display success on network/validation failure.' },
-    { area: 'WhatsApp / phone / email links', result: 'Pass', detail: 'Email uses real configured address (qatadah1715@gmail.com); phone and WhatsApp show honest placeholders until env vars are added.' },
+    { area: 'WhatsApp / phone / email links', result: 'Pass', detail: 'All buttons and icons point to wa.me/94722999820 (with pre-filled message), tel:+94722999820, and mailto:qatadah1715@gmail.com (with subject line).' },
     { area: 'Responsive mobile, tablet & desktop', result: 'Pass', detail: 'Fluid grids, accessible mobile navigation drawer, ≥44px touch targets, and overflow-x clip safeguard.' },
     { area: 'Images & broken-image resilience', result: 'Pass', detail: 'All visual assets generated locally under /src/assets/images/ with zero fragile external Unsplash URLs plus styled fallbacks.' },
-    { area: 'SEO & indexing foundations', result: 'Pass', detail: 'Unique title/meta per route, OpenGraph/Twitter tags, dynamic /sitemap.xml, /robots.txt, canonical links, and JSON-LD schema.' },
+    { area: 'SEO & indexing foundations', result: 'Pass', detail: 'Unique title/meta per route, OpenGraph/Twitter tags, /sitemap.xml, /robots.txt, canonical links, and JSON-LD schema.' },
     { area: 'Security safeguards', result: 'Pass', detail: 'Input validation, rate limiting, no innerHTML/dangerouslySetInnerHTML, safe error messages, path confinement, and nosniff headers.' },
     { area: 'Reduced motion & accessibility', result: 'Pass', detail: 'Semantic landmarks, visible focus-visible rings, aria attributes, WCAG AA contrast, and prefers-reduced-motion compliance.' },
   ],

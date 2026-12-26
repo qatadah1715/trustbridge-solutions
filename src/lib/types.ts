@@ -6,14 +6,27 @@ export type EnquiryStatus = 'New' | 'In Review' | 'Quoted' | 'Closed';
 
 export type BookingStatus = 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled';
 
+export type ServiceRoute =
+  | '/services/web-design'
+  | '/services/booking-portals'
+  | '/services/seo-foundations'
+  | '/services/delivery-qa';
+
 export type PageRoute =
   | '/'
+  | '/about'
   | '/services'
+  | ServiceRoute
+  | '/why-us'
   | '/packages'
   | '/work'
   | '/process'
+  | '/faq'
   | '/booking'
   | '/contact'
+  | '/signin'
+  | '/signup'
+  | '/reset-password'
   | '/portal'
   | '/admin'
   | '/delivery'
@@ -25,9 +38,10 @@ export interface ServicePackage {
   tier: PackageTier;
   kicker: string;
   summary: string;
+  usdPricePrefix?: string;
   usdPrice: string;
-  usdReference: string;
-  usdSavingsLabel: string;
+  usdReference?: string;
+  usdSavingsLabel?: string;
   qarPrice: string;
   qarNote: string;
   billingLabel: string;
@@ -38,10 +52,14 @@ export interface ServicePackage {
 
 export interface ServiceItem {
   id: string;
+  route: ServiceRoute;
   index: string;
   category: 'Web Design' | 'Systems' | 'Growth' | 'Delivery';
   title: string;
   summary: string;
+  longSummary: string;
+  audience: string;
+  benefits: string[];
   deliverables: string[];
 }
 
@@ -118,6 +136,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  phone?: string;
   business: string;
   role: 'customer' | 'admin';
   createdAt: string;

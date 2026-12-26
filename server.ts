@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import nodemailer from 'nodemailer';
 import {
   PACKAGES,
   SERVICES,
@@ -15,7 +16,6 @@ import type {
   AuthUser,
   BookingRecord,
   BookingStatus,
-  Currency,
   EnquiryRecord,
   EnquiryStatus,
   PublicBusinessConfig,
@@ -55,6 +55,10 @@ function getAllowedOrigins(): Set<string> {
   if (appUrlOrigin && !(process.env.APP_URL || '').includes('MY_APP_URL')) {
     allowed.add(appUrlOrigin);
   }
+  const frontendOrigin = normalizeOrigin(process.env.FRONTEND_URL || '');
+  if (frontendOrigin && !(process.env.FRONTEND_URL || '').includes('YOUR-')) {
+    allowed.add(frontendOrigin);
+  }
   if (!isProduction) {
     allowed.add(`http://localhost:${PORT}`);
     allowed.add(`http://127.0.0.1:${PORT}`);
@@ -66,6 +70,16 @@ function getAllowedOrigins(): Set<string> {
 
 interface StoredUser extends AuthUser {
   passwordHash: string;
+  passwordChangedAt?: number;
+}
+
+interface PasswordResetRecord {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: number;
+  usedAt?: number;
+  createdAt: string;
 }
 
 interface DataStore {
@@ -73,6 +87,7 @@ interface DataStore {
   users: StoredUser[];
   enquiries: EnquiryRecord[];
   bookings: BookingRecord[];
+  passwordResets: PasswordResetRecord[];
 }
 
 interface SessionPayload {
@@ -80,8 +95,11 @@ interface SessionPayload {
   email: string;
   name: string;
   role: 'customer' | 'admin';
+  issuedAt?: number;
   expiresAt: number;
 }
+
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 // Ephemeral in-memory signing secret fallback (never persisted or added to .env.example)
 const SESSION_SECRET =
@@ -103,6 +121,7 @@ function readStore(): DataStore {
       users: [],
       enquiries: [],
       bookings: [],
+      passwordResets: [],
     };
     fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf8');
     return initial;
@@ -118,6 +137,7 @@ function readStore(): DataStore {
       users: Array.isArray(parsed.users) ? parsed.users : [],
       enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+      passwordResets: Array.isArray(parsed.passwordResets) ? parsed.passwordResets : [],
     };
   } catch {
     return {
@@ -125,6 +145,7 @@ function readStore(): DataStore {
       users: [],
       enquiries: [],
       bookings: [],
+      passwordResets: [],
     };
   }
 }
@@ -163,10 +184,47 @@ function constantTimeEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function signToken(payload: Omit<SessionPayload, 'expiresAt'>): string {
+function hashResetToken(rawToken: string): string {
+  return crypto.createHash('sha256').update(rawToken).digest('hex');
+}
+
+function findValidResetRecord(
+  store: DataStore,
+  rawToken: string
+): PasswordResetRecord | null {
+  if (!rawToken || rawToken.length < 16 || rawToken.length > 256) return null;
+  const candidateBuf = Buffer.from(hashResetToken(rawToken), 'hex');
+  const now = Date.now();
+  let matched: PasswordResetRecord | null = null;
+  for (const record of store.passwordResets) {
+    if (record.usedAt || !record.expiresAt || record.expiresAt < now) continue;
+    if (!/^[0-9a-f]{64}$/i.test(record.tokenHash)) continue;
+    const storedBuf = Buffer.from(record.tokenHash, 'hex');
+    if (
+      storedBuf.length === candidateBuf.length &&
+      crypto.timingSafeEqual(storedBuf, candidateBuf)
+    ) {
+      matched = record;
+    }
+  }
+  return matched;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function signToken(payload: Omit<SessionPayload, 'expiresAt' | 'issuedAt'>): string {
+  const now = Date.now();
   const full: SessionPayload = {
     ...payload,
-    expiresAt: Date.now() + 1000 * 60 * 60 * 12, // 12 hours
+    issuedAt: now,
+    expiresAt: now + 1000 * 60 * 60 * 12, // 12 hours
   };
   const encoded = Buffer.from(JSON.stringify(full)).toString('base64url');
   const sig = crypto
@@ -215,6 +273,20 @@ function requireAuth(role?: 'customer' | 'admin') {
     if (role && session.role !== role) {
       res.status(403).json({ error: 'Access denied for this account role.' });
       return;
+    }
+    if (session.role === 'customer') {
+      const store = readStore();
+      const user = store.users.find((u) => u.id === session.userId);
+      if (
+        !user ||
+        (user.passwordChangedAt &&
+          (session.issuedAt ?? 0) < user.passwordChangedAt)
+      ) {
+        res
+          .status(401)
+          .json({ error: 'Session expired after a password change. Please sign in again.' });
+        return;
+      }
     }
     (req as Request & { session?: SessionPayload }).session = session;
     next();
@@ -281,6 +353,164 @@ function getBusinessConfig(): PublicBusinessConfig {
     stripeConfigured: Boolean(getEnvTrimmed('STRIPE_SECRET_KEY')),
     appUrlConfigured: Boolean(appUrl && !appUrl.includes('MY_APP_URL')),
   };
+}
+
+function resolveFrontendBaseUrl(req: Request, allowedOrigins: Set<string>): string {
+  const envFrontend = getEnvTrimmed('FRONTEND_URL');
+  if (
+    envFrontend &&
+    /^https?:\/\//i.test(envFrontend) &&
+    !envFrontend.includes('YOUR-')
+  ) {
+    return envFrontend.replace(/\/+$/, '');
+  }
+  const reqOrigin =
+    typeof req.headers.origin === 'string' ? normalizeOrigin(req.headers.origin) : null;
+  if (reqOrigin && allowedOrigins.has(reqOrigin)) {
+    return reqOrigin === 'https://qatadah1715.github.io'
+      ? `${reqOrigin}/trustbridge-solutions`
+      : reqOrigin;
+  }
+  if (isProduction) {
+    return 'https://qatadah1715.github.io/trustbridge-solutions';
+  }
+  return `${resolveBaseUrl(req)}/trustbridge-solutions`;
+}
+
+function getSmtpTransporter() {
+  const host = getEnvTrimmed('SMTP_HOST');
+  const user = getEnvTrimmed('SMTP_USER');
+  const pass = getEnvTrimmed('SMTP_PASS');
+  const port = Number(getEnvTrimmed('SMTP_PORT') || 587);
+  const secureFlag = getEnvTrimmed('SMTP_SECURE').toLowerCase();
+  const secure =
+    secureFlag === 'true' ? true : secureFlag === 'false' ? false : port === 465;
+
+  if (!host || !user || !pass) {
+    return null;
+  }
+
+  return {
+    from:
+      getEnvTrimmed('SMTP_FROM') ||
+      `"TrustBridge Solutions" <${user}>`,
+    transporter: nodemailer.createTransport({
+      host,
+      port: Number.isFinite(port) && port > 0 ? port : 587,
+      secure,
+      auth: { user, pass },
+    }),
+  };
+}
+
+async function sendPasswordResetEmail(params: {
+  to: string;
+  recipientName: string;
+  resetUrl: string;
+  expiryMinutes: number;
+  supportEmail: string;
+  whatsappDigits: string;
+}): Promise<void> {
+  const smtp = getSmtpTransporter();
+  if (!smtp) {
+    throw new Error('SMTP is not configured.');
+  }
+
+  const safeName = escapeHtml(params.recipientName || 'Valued Client');
+  const safeUrl = escapeHtml(params.resetUrl);
+  const safeSupportEmail = escapeHtml(params.supportEmail);
+  const safeWhatsappDigits = params.whatsappDigits.replace(/\D/g, '') || '94722999820';
+  const displayPhone =
+    safeWhatsappDigits === '94722999820'
+      ? '+94 72 299 9820'
+      : `+${safeWhatsappDigits}`;
+
+  const html = `<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:0;background-color:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+            <tr>
+              <td style="background:linear-gradient(135deg,#07152e 0%,#0a2558 60%,#0046ad 100%);padding:28px 32px;text-align:left;">
+                <p style="margin:0;font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.01em;">
+                  Trust<span style="color:#ff9c1a;">Bridge</span> Solutions
+                </p>
+                <p style="margin:6px 0 0;font-size:12px;color:#cbd5e1;">
+                  Your Trusted Partner for Success
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#07152e;">
+                  Reset Your Password
+                </h1>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
+                  Hello ${safeName},
+                </p>
+                <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#334155;">
+                  We received a request to reset the password for your TrustBridge Solutions Client Portal account. Click the button below to choose a new password.
+                </p>
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 24px;">
+                  <tr>
+                    <td style="border-radius:10px;background-color:#f46a00;">
+                      <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">
+                        Reset Password
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#475569;">
+                  If the button does not open, copy and paste this secure link into your browser:
+                </p>
+                <p style="margin:0 0 24px;padding:12px 14px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:12px;word-break:break-all;color:#0046ad;">
+                  <a href="${safeUrl}" style="color:#0046ad;text-decoration:underline;">${safeUrl}</a>
+                </p>
+                <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#64748b;">
+                  <strong>Expiry Notice:</strong> This link expires in <strong>${params.expiryMinutes} minutes</strong> and can only be used once. If you did not request this password reset, you can safely ignore this email—your account remains secure.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 32px;font-size:12px;line-height:1.6;color:#64748b;">
+                <p style="margin:0 0 6px;font-weight:700;color:#07152e;">Need help?</p>
+                <p style="margin:0;">
+                  WhatsApp: <a href="https://wa.me/${safeWhatsappDigits}" style="color:#0046ad;text-decoration:none;">${displayPhone}</a> &nbsp;|&nbsp;
+                  Email: <a href="mailto:${safeSupportEmail}" style="color:#0046ad;text-decoration:none;">${safeSupportEmail}</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const text = [
+    'TrustBridge Solutions — Password Reset',
+    '',
+    `Hello ${params.recipientName || 'Valued Client'},`,
+    '',
+    'We received a request to reset the password for your TrustBridge Solutions account.',
+    'Open the secure link below to set a new password:',
+    params.resetUrl,
+    '',
+    `This link expires in ${params.expiryMinutes} minutes and can only be used once.`,
+    'If you did not request this reset, you can safely ignore this message.',
+    '',
+    `Support — WhatsApp: ${displayPhone} | Email: ${params.supportEmail}`,
+  ].join('\n');
+
+  await smtp.transporter.sendMail({
+    from: smtp.from,
+    to: params.to,
+    subject: 'Reset Your Password — TrustBridge Solutions',
+    text,
+    html,
+  });
 }
 
 function resolveBaseUrl(req: Request): string {
@@ -356,12 +586,19 @@ async function startServer() {
     const base = resolveBaseUrl(req);
     const urls = [
       { path: '/', priority: '1.0', changefreq: 'weekly' },
+      { path: '/about', priority: '0.8', changefreq: 'monthly' },
       { path: '/services', priority: '0.9', changefreq: 'monthly' },
+      { path: '/services/web-design', priority: '0.8', changefreq: 'monthly' },
+      { path: '/services/booking-portals', priority: '0.8', changefreq: 'monthly' },
+      { path: '/services/seo-foundations', priority: '0.8', changefreq: 'monthly' },
+      { path: '/services/delivery-qa', priority: '0.8', changefreq: 'monthly' },
+      { path: '/why-us', priority: '0.8', changefreq: 'monthly' },
       { path: '/packages', priority: '0.9', changefreq: 'monthly' },
       { path: '/work', priority: '0.8', changefreq: 'monthly' },
       { path: '/process', priority: '0.7', changefreq: 'monthly' },
-      { path: '/booking', priority: '0.8', changefreq: 'monthly' },
-      { path: '/contact', priority: '0.8', changefreq: 'monthly' },
+      { path: '/faq', priority: '0.7', changefreq: 'monthly' },
+      { path: '/booking', priority: '0.6', changefreq: 'monthly' },
+      { path: '/contact', priority: '0.9', changefreq: 'monthly' },
       { path: '/delivery', priority: '0.5', changefreq: 'monthly' },
       { path: '/privacy', priority: '0.3', changefreq: 'yearly' },
       { path: '/terms', priority: '0.3', changefreq: 'yearly' },
@@ -415,86 +652,6 @@ async function startServer() {
       available: !taken.has(time),
     }));
     res.json({ date, slots });
-  });
-
-  // Public contact enquiry submission
-  app.post('/api/enquiries', (req, res) => {
-    const ip = req.ip || 'unknown';
-    if (!checkRateLimit(`enquiry:${ip}`, 12, 10 * 60 * 1000)) {
-      res
-        .status(429)
-        .json({ error: 'Too many submissions. Please wait a few minutes and try again.' });
-      return;
-    }
-
-    const name = sanitizeText(req.body?.name, 100);
-    const email = sanitizeText(req.body?.email, 160).toLowerCase();
-    const phone = sanitizeText(req.body?.phone, 40);
-    const business = sanitizeText(req.body?.business, 120);
-    const packageTier = sanitizeText(req.body?.packageTier, 40) || 'Not sure yet';
-    const currency: Currency = req.body?.currency === 'QAR' ? 'QAR' : 'USD';
-    const budgetNote = sanitizeText(req.body?.budgetNote, 100);
-    const message = sanitizeText(req.body?.message, 2000);
-    const honey = sanitizeText(req.body?.website, 100);
-
-    // Honeypot spam protection
-    if (honey) {
-      res.status(400).json({ error: 'Submission rejected.' });
-      return;
-    }
-
-    if (name.length < 2) {
-      res.status(400).json({ error: 'Please enter your full name.' });
-      return;
-    }
-    if (!isValidEmail(email)) {
-      res.status(400).json({ error: 'Please enter a valid email address.' });
-      return;
-    }
-    if (message.length < 10) {
-      res
-        .status(400)
-        .json({ error: 'Please include a short project summary (at least 10 characters).' });
-      return;
-    }
-
-    const token = getBearerToken(req);
-    const session = token ? verifyToken(token) : null;
-    const config = getBusinessConfig();
-    const now = new Date().toISOString();
-
-    const record: EnquiryRecord = {
-      id: crypto.randomUUID(),
-      reference: createReference('TBQ'),
-      userId: session?.role === 'customer' ? session.userId : undefined,
-      name,
-      email,
-      phone,
-      business,
-      packageTier,
-      currency,
-      budgetNote,
-      message,
-      status: 'New',
-      adminNotes: '',
-      emailNotified: false,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const store = readStore();
-    store.enquiries.unshift(record);
-    writeStore(store);
-
-    res.status(201).json({
-      ok: true,
-      reference: record.reference,
-      createdAt: record.createdAt,
-      smtpConfigured: config.smtpConfigured,
-      message: config.smtpConfigured
-        ? `Enquiry ${record.reference} saved and queued for email delivery.`
-        : `Enquiry ${record.reference} saved to the TrustBridge backend. Note: outbound SMTP email notifications require server configuration.`,
-    });
   });
 
   // Public consultation booking submission
@@ -602,7 +759,7 @@ async function startServer() {
     if (!stripeKey) {
       res.status(503).json({
         error:
-          'Online card checkout is not active yet because STRIPE_SECRET_KEY is not configured on the server. Submit an enquiry or book a consultation to receive a formal invoice.',
+          'Online card checkout is not active yet because STRIPE_SECRET_KEY is not configured on the server. Contact us on WhatsApp or email to receive a formal invoice.',
         configurationRequired: 'STRIPE_SECRET_KEY',
       });
       return;
@@ -622,6 +779,8 @@ async function startServer() {
     }
     const name = sanitizeText(req.body?.name, 100);
     const email = sanitizeText(req.body?.email, 160).toLowerCase();
+    const phone = sanitizeText(req.body?.phone, 40);
+    const phoneDigits = phone.replace(/\D/g, '');
     const business = sanitizeText(req.body?.business, 120);
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -631,6 +790,10 @@ async function startServer() {
     }
     if (!isValidEmail(email)) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (phoneDigits.length < 7 || phoneDigits.length > 20) {
+      res.status(400).json({ error: 'Please enter a valid phone number.' });
       return;
     }
     if (password.length < 8) {
@@ -650,6 +813,7 @@ async function startServer() {
       id: crypto.randomUUID(),
       name,
       email,
+      phone,
       business,
       role: 'customer',
       passwordHash: hashPassword(password),
@@ -671,6 +835,7 @@ async function startServer() {
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         business: user.business,
         role: user.role,
         createdAt: user.createdAt,
@@ -712,10 +877,176 @@ async function startServer() {
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         business: user.business,
         role: user.role,
         createdAt: user.createdAt,
       },
+    });
+  });
+
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`forgot:${ip}`, 5, 15 * 60 * 1000)) {
+      res
+        .status(429)
+        .json({ error: 'Too many password reset requests. Please wait a few minutes.' });
+      return;
+    }
+    const email = sanitizeText(req.body?.email, 160).toLowerCase();
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const config = getBusinessConfig();
+    if (!config.smtpConfigured) {
+      res.status(503).json({
+        error:
+          'Automated password reset emails are not active yet because SMTP email delivery is not configured on this server. Please contact TrustBridge Solutions via WhatsApp or email for manual assistance.',
+        smtpConfigured: false,
+      });
+      return;
+    }
+
+    const store = readStore();
+    const user = store.users.find((u) => u.email === email);
+
+    // Uniform success message regardless of whether the email exists (prevents enumeration)
+    if (!user) {
+      res.json({
+        ok: true,
+        smtpConfigured: true,
+        message: 'Password reset email sent. Please check your inbox.',
+      });
+      return;
+    }
+
+    // Invalidate any previous unused tokens for this user and prune expired records
+    const now = Date.now();
+    store.passwordResets = store.passwordResets
+      .filter((r) => !r.usedAt && r.expiresAt > now)
+      .filter((r) => r.userId !== user.id);
+
+    const rawToken = crypto.randomBytes(32).toString('base64url');
+    const resetRecord: PasswordResetRecord = {
+      id: crypto.randomUUID(),
+      userId: user.id,
+      tokenHash: hashResetToken(rawToken),
+      expiresAt: now + RESET_TOKEN_TTL_MS,
+      createdAt: new Date(now).toISOString(),
+    };
+    store.passwordResets.push(resetRecord);
+    writeStore(store);
+
+    const frontendBase = resolveFrontendBaseUrl(req, allowedOrigins);
+    const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(rawToken)}`;
+
+    try {
+      await sendPasswordResetEmail({
+        to: user.email,
+        recipientName: user.name,
+        resetUrl,
+        expiryMinutes: Math.round(RESET_TOKEN_TTL_MS / 60000),
+        supportEmail: config.email,
+        whatsappDigits: config.whatsappNumber || '94722999820',
+      });
+      res.json({
+        ok: true,
+        smtpConfigured: true,
+        message: 'Password reset email sent. Please check your inbox.',
+      });
+    } catch (err) {
+      // Remove the undelivered token and never expose SMTP credentials or internal details
+      const latestStore = readStore();
+      latestStore.passwordResets = latestStore.passwordResets.filter(
+        (r) => r.id !== resetRecord.id
+      );
+      writeStore(latestStore);
+      console.error(
+        '[smtp error]',
+        err instanceof Error ? err.message : 'Failed to deliver reset email'
+      );
+      res.status(500).json({
+        error: 'Something went wrong. Please try again.',
+      });
+    }
+  });
+
+  app.get('/api/auth/reset-password/validate', (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`resetcheck:${ip}`, 20, 15 * 60 * 1000)) {
+      res
+        .status(429)
+        .json({ valid: false, error: 'Too many requests. Please wait a few minutes.' });
+      return;
+    }
+    const rawToken = sanitizeText(req.query.token, 256);
+    const store = readStore();
+    const record = findValidResetRecord(store, rawToken);
+    if (!record) {
+      res.status(400).json({
+        valid: false,
+        error: 'This password reset link has expired. Please request a new one.',
+      });
+      return;
+    }
+    res.json({ valid: true, expiresAt: record.expiresAt });
+  });
+
+  app.post('/api/auth/reset-password', (req, res) => {
+    const ip = req.ip || 'unknown';
+    if (!checkRateLimit(`reset:${ip}`, 10, 15 * 60 * 1000)) {
+      res
+        .status(429)
+        .json({ error: 'Too many password reset attempts. Please wait a few minutes.' });
+      return;
+    }
+    const rawToken = sanitizeText(req.body?.token, 256);
+    const newPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    const confirmPassword =
+      typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : newPassword;
+
+    if (newPassword.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      res.status(400).json({ error: 'Passwords do not match. Please re-enter them.' });
+      return;
+    }
+
+    const store = readStore();
+    const record = findValidResetRecord(store, rawToken);
+    if (!record) {
+      res.status(400).json({
+        error: 'This password reset link has expired. Please request a new one.',
+      });
+      return;
+    }
+
+    const user = store.users.find((u) => u.id === record.userId);
+    if (!user) {
+      res.status(400).json({
+        error: 'This password reset link has expired. Please request a new one.',
+      });
+      return;
+    }
+
+    const now = Date.now();
+    user.passwordHash = hashPassword(newPassword);
+    user.passwordChangedAt = now;
+    record.usedAt = now;
+
+    // Ensure all other reset tokens for this user are invalidated (single-use)
+    store.passwordResets = store.passwordResets.filter(
+      (r) => r.userId !== user.id || r.id === record.id
+    );
+    writeStore(store);
+
+    res.json({
+      ok: true,
+      message: 'Your password has been successfully updated.',
     });
   });
 
@@ -747,6 +1078,7 @@ async function startServer() {
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone,
         business: user.business,
         role: user.role,
         createdAt: user.createdAt,

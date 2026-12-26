@@ -8,6 +8,7 @@ import {
   ChevronDown,
   Mail,
   MessageSquare,
+  CheckCircle2,
 } from 'lucide-react';
 import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import { SafeImage } from './SafeImage.tsx';
@@ -25,6 +26,7 @@ import type {
 
 interface HomeViewProps {
   services: ServiceItem[];
+  whyChooseItems: Array<{ title: string; summary: string }>;
   packages: ServicePackage[];
   projects: ShowcaseProject[];
   processSteps: Array<{ number: string; title: string; summary: string }>;
@@ -38,6 +40,7 @@ interface HomeViewProps {
 
 export function HomeView({
   services,
+  whyChooseItems,
   packages,
   projects,
   processSteps,
@@ -218,6 +221,14 @@ export function HomeView({
                       <p className="text-xs text-slate-500 leading-relaxed">
                         {service.deliverables.join(' · ')}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(service.route)}
+                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0046ad] hover:text-[#f46a00] transition-colors cursor-pointer"
+                      >
+                        View service details
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
                 </article>
@@ -241,6 +252,50 @@ export function HomeView({
               View Delivery &amp; QA Report
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose TrustBridge Section */}
+      <section id="why-us" className="py-16 sm:py-20 bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold text-[#0046ad] mb-3 tracking-wide">
+                Why choose us
+              </p>
+              <h2 className="font-display font-bold text-3xl sm:text-4xl text-[#07152e] tracking-tight">
+                Honest engineering and direct support from start to handover.
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('/why-us')}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0046ad] hover:text-[#f46a00] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Learn more about us
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {whyChooseItems.map((item) => (
+              <div
+                key={item.title}
+                className="rounded-2xl bg-slate-50 border border-slate-200 p-6 flex flex-col gap-3"
+              >
+                <CheckCircle2
+                  className="w-5 h-5 text-[#f46a00] shrink-0"
+                  aria-hidden="true"
+                />
+                <h3 className="font-display font-bold text-base text-[#07152e] leading-snug">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {item.summary}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -332,8 +387,8 @@ export function HomeView({
               Turn your project brief into a clear, deployable plan.
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Reach out directly on WhatsApp or by email for a quick reply—or send your
-              full project brief through our contact form.
+              Have a project in mind? Contact us directly on WhatsApp or by email—or
+              visit our Contact page for full details.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -358,7 +413,7 @@ export function HomeView({
               onClick={() => onNavigate('/contact')}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              Send Enquiry
+              Contact Us
             </button>
           </div>
         </div>

@@ -1,5 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { LogOut, AlertCircle, CalendarDays, FileText, Mail, MessageSquare } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  LogOut,
+  CalendarDays,
+  FileText,
+  Mail,
+  MessageSquare,
+  ShieldCheck,
+} from 'lucide-react';
 import { apiFetch, readApiJson } from '../lib/asset.ts';
 import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import type {
@@ -22,14 +29,6 @@ export function PortalView({
   onAuthChange,
   onNavigate,
 }: PortalViewProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [name, setName] = useState('');
-  const [business, setBusiness] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [authBusy, setAuthBusy] = useState(false);
-
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
@@ -69,38 +68,6 @@ export function PortalView({
     }
   }, [token, user?.id]);
 
-  async function handleAuthSubmit(e: FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthBusy(true);
-    try {
-      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
-      const body =
-        mode === 'login'
-          ? { email, password }
-          : { name, business, email, password };
-      const res = await apiFetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await readApiJson<{
-        error?: string;
-        token?: string;
-        user?: AuthUser;
-      }>(res);
-      if (!res.ok || !data.token || !data.user) {
-        throw new Error(data.error || 'Authentication failed.');
-      }
-      onAuthChange(data.token, data.user);
-      setPassword('');
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Authentication error.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
   async function handleLogout() {
     if (token) {
       await apiFetch('/api/auth/logout', {
@@ -111,6 +78,7 @@ export function PortalView({
     onAuthChange(null, null);
     setEnquiries([]);
     setBookings([]);
+    onNavigate('/signin');
   }
 
   async function cancelBooking(id: string) {
@@ -130,158 +98,41 @@ export function PortalView({
 
   if (!token || !user || user.role !== 'customer') {
     return (
-      <section className="pt-28 pb-20 sm:pt-32 sm:pb-24 bg-slate-50 min-h-[80vh]">
-        <div className="max-w-lg mx-auto px-5 sm:px-8">
-          <div className="mb-8">
-            <p className="text-xs font-semibold text-[#0046ad] mb-2 tracking-wide">
-              Client portal
-            </p>
-            <h1 className="font-display font-extrabold text-3xl text-[#07152e] tracking-tight">
-              Track your enquiries and bookings.
-            </h1>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              Sessions are kept safely in browser memory with server-verified Bearer
-              tokens and scrypt-hashed passwords.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8">
-            <div
-              role="tablist"
-              aria-label="Account mode"
-              className="grid grid-cols-2 p-1 rounded-lg bg-slate-100 border border-slate-200 mb-6"
-            >
+      <section className="pt-28 pb-20 sm:pt-32 sm:pb-24 bg-slate-50 min-h-[80vh] flex items-center">
+        <div className="max-w-lg mx-auto px-5 sm:px-8 w-full">
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-6 shadow-sm">
+            <span className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 text-[#0046ad] inline-flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-[#0046ad] mb-2 tracking-wide">
+                Client Portal
+              </p>
+              <h1 className="font-display font-extrabold text-3xl text-[#07152e] tracking-tight">
+                Sign in to access your account.
+              </h1>
+              <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                Track your bookings and account records securely. Passwords are hashed on
+                the server and sessions stay safely in browser memory.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === 'login'}
-                onClick={() => {
-                  setMode('login');
-                  setAuthError(null);
-                }}
-                className={`py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-white text-[#07152e] shadow-xs'
-                    : 'text-slate-600 hover:text-[#07152e]'
-                }`}
+                onClick={() => onNavigate('/signin')}
+                className="flex-1 py-3 px-5 rounded-lg bg-[#07152e] hover:bg-[#0046ad] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 Sign In
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === 'register'}
-                onClick={() => {
-                  setMode('register');
-                  setAuthError(null);
-                }}
-                className={`py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  mode === 'register'
-                    ? 'bg-white text-[#07152e] shadow-xs'
-                    : 'text-slate-600 hover:text-[#07152e]'
-                }`}
+                onClick={() => onNavigate('/signup')}
+                className="flex-1 py-3 px-5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
-                Create Account
+                Sign Up
               </button>
             </div>
-
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {mode === 'register' && (
-                <>
-                  <div>
-                    <label
-                      htmlFor="portal-name"
-                      className="block text-sm font-medium text-slate-800 mb-1.5"
-                    >
-                      Full Name
-                    </label>
-                    <input
-                      id="portal-name"
-                      type="text"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="portal-business"
-                      className="block text-sm font-medium text-slate-800 mb-1.5"
-                    >
-                      Business Name (optional)
-                    </label>
-                    <input
-                      id="portal-business"
-                      type="text"
-                      value={business}
-                      onChange={(e) => setBusiness(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label
-                  htmlFor="portal-email"
-                  className="block text-sm font-medium text-slate-800 mb-1.5"
-                >
-                  Email Address
-                </label>
-                <input
-                  id="portal-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="portal-password"
-                  className="block text-sm font-medium text-slate-800 mb-1.5"
-                >
-                  Password
-                </label>
-                <input
-                  id="portal-password"
-                  type="password"
-                  required
-                  minLength={mode === 'register' ? 8 : 1}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Your password'}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0046ad]"
-                />
-              </div>
-
-              {authError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full py-3 px-4 rounded-lg bg-[#07152e] hover:bg-[#0046ad] disabled:bg-slate-300 text-white text-sm font-semibold transition-colors cursor-pointer"
-              >
-                {authBusy
-                  ? 'Please wait…'
-                  : mode === 'login'
-                    ? 'Sign In to Portal'
-                    : 'Create Client Account'}
-              </button>
-            </form>
-
-            <p className="mt-5 text-xs text-slate-500 text-center">
+            <p className="text-xs text-slate-500">
               Site owner?{' '}
               <button
                 type="button"
@@ -302,7 +153,10 @@ export function PortalView({
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
           <div>
-            <p className="text-xs text-slate-500 mb-1">Client Portal · {user.email}</p>
+            <p className="text-xs text-slate-500 mb-1">
+              Client Portal · {user.email}
+              {user.phone ? ` · ${user.phone}` : ''}
+            </p>
             <h1 className="font-display font-bold text-3xl text-[#07152e] tracking-tight">
               Welcome, {user.name}
             </h1>
@@ -416,14 +270,14 @@ export function PortalView({
               {enquiries.length === 0 ? (
                 <div className="py-8 text-center space-y-3">
                   <p className="text-sm text-slate-500">
-                    No enquiries linked to {user.email} yet.
+                    No historical enquiries linked to {user.email}.
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigate('/contact')}
                     className="px-4 py-2 rounded-lg bg-[#07152e] text-white text-xs font-semibold cursor-pointer"
                   >
-                    Submit Project Brief
+                    Contact Us
                   </button>
                 </div>
               ) : (

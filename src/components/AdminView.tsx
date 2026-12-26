@@ -498,8 +498,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
             {filteredEnquiries.length === 0 ? (
               <p className="p-8 text-sm text-slate-500 text-center">
-                No project enquiries recorded yet. Submissions from the Contact page
-                appear here immediately.
+                No historical project enquiries recorded.
               </p>
             ) : (
               <div className="overflow-x-auto">

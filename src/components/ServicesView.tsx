@@ -91,6 +91,14 @@ export function ServicesView({ services, onNavigate }: ServicesViewProps) {
                   </li>
                 ))}
               </ul>
+              <button
+                type="button"
+                onClick={() => onNavigate(service.route)}
+                className="mt-5 self-start inline-flex items-center gap-1.5 text-sm font-semibold text-[#0046ad] hover:text-[#f46a00] transition-colors cursor-pointer"
+              >
+                Explore {service.category} Details
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
             </article>
           ))}
         </div>

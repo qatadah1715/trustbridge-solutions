@@ -12,10 +12,40 @@ const ROUTE_META: Record<PageRoute, RouteMeta> = {
     description:
       'Modern business websites, online booking systems, client portals, and SEO-ready digital solutions built by TrustBridge Solutions.',
   },
+  '/about': {
+    title: 'About Us | TrustBridge Solutions',
+    description:
+      'Learn how TrustBridge Solutions builds transparent, responsive business websites and digital systems for clients in Qatar, Sri Lanka, and worldwide.',
+  },
   '/services': {
     title: 'Services | TrustBridge Solutions',
     description:
       'Responsive business websites, consultation booking workflows, customer portals, technical SEO foundations, and documented QA handovers.',
+  },
+  '/services/web-design': {
+    title: 'Responsive Business Websites | TrustBridge Solutions',
+    description:
+      'Mobile-first business websites designed for clarity, trust, and direct WhatsApp or email enquiries across phone, tablet, and desktop.',
+  },
+  '/services/booking-portals': {
+    title: 'Booking Systems & Portals | TrustBridge Solutions',
+    description:
+      'Online appointment scheduling, authenticated client portals, and role-protected admin dashboards backed by server-side validation.',
+  },
+  '/services/seo-foundations': {
+    title: 'SEO & Performance Foundations | TrustBridge Solutions',
+    description:
+      'Semantic HTML, unique titles and meta descriptions, XML sitemaps, robots.txt, and JSON-LD schema prepared honestly for search indexing.',
+  },
+  '/services/delivery-qa': {
+    title: 'QA Audit & Client Handover | TrustBridge Solutions',
+    description:
+      'Complete source code handover, deployment documentation, environment templates, and transparent quality assurance audit reports.',
+  },
+  '/why-us': {
+    title: 'Why Choose Us | TrustBridge Solutions',
+    description:
+      'See why businesses choose TrustBridge Solutions: direct WhatsApp and email access, clear USD/QAR estimates, honest integrations, and full code ownership.',
   },
   '/packages': {
     title: 'Website Packages & Pricing | TrustBridge Solutions',
@@ -32,15 +62,35 @@ const ROUTE_META: Record<PageRoute, RouteMeta> = {
     description:
       'A structured four-stage workflow from discovery and planning through responsive development, QA testing, and client handover.',
   },
+  '/faq': {
+    title: 'Frequently Asked Questions | TrustBridge Solutions',
+    description:
+      'Answers about website timelines, domains and hosting, WhatsApp integration, payments, SEO expectations, languages, and maintenance.',
+  },
   '/booking': {
     title: 'Book a Consultation | TrustBridge Solutions',
     description:
       'Schedule a website discovery consultation using real-time slot availability and instant reference confirmation.',
   },
   '/contact': {
-    title: 'Contact & Project Enquiry | TrustBridge Solutions',
+    title: 'Contact Us | TrustBridge Solutions',
     description:
-      'Send your business website requirements, choose a package level, and request a tailored proposal from TrustBridge Solutions.',
+      'Contact TrustBridge Solutions directly via WhatsApp (+94 72 299 9820) or email (qatadah1715@gmail.com) to discuss your website project.',
+  },
+  '/signin': {
+    title: 'Sign In | TrustBridge Solutions',
+    description:
+      'Sign in securely to your TrustBridge Solutions Client Portal to track bookings and account records.',
+  },
+  '/signup': {
+    title: 'Create Account | TrustBridge Solutions',
+    description:
+      'Create a TrustBridge Solutions Client Portal account to manage bookings and stay connected with your project.',
+  },
+  '/reset-password': {
+    title: 'Reset Password | TrustBridge Solutions',
+    description:
+      'Securely reset your TrustBridge Solutions Client Portal password using a single-use time-limited link.',
   },
   '/portal': {
     title: 'Client Portal | TrustBridge Solutions',

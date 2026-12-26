@@ -88,7 +88,16 @@ export function PackagesSection({
                 </h3>
 
                 <div className="mb-2">
-                  <div className="flex items-baseline gap-2 flex-wrap">
+                  <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap">
+                    {currency === 'USD' && pkg.usdPricePrefix && (
+                      <span
+                        className={`text-xs font-medium whitespace-nowrap ${
+                          featured ? 'text-slate-300' : 'text-slate-500'
+                        }`}
+                      >
+                        {pkg.usdPricePrefix}
+                      </span>
+                    )}
                     <span
                       className={`font-display font-extrabold text-3xl tracking-tight tabular-nums ${
                         featured ? 'text-white' : 'text-[#07152e]'
@@ -106,14 +115,18 @@ export function PackagesSection({
                   </div>
 
                   {currency === 'USD' ? (
-                    <p
-                      className={`mt-1.5 text-xs tabular-nums ${
-                        featured ? 'text-slate-300' : 'text-slate-500'
-                      }`}
-                    >
-                      <span className="line-through mr-2">{pkg.usdReference}</span>
-                      <span>{pkg.usdSavingsLabel}</span>
-                    </p>
+                    pkg.usdReference || pkg.usdSavingsLabel ? (
+                      <p
+                        className={`mt-1.5 text-xs tabular-nums ${
+                          featured ? 'text-slate-300' : 'text-slate-500'
+                        }`}
+                      >
+                        {pkg.usdReference && (
+                          <span className="line-through mr-2">{pkg.usdReference}</span>
+                        )}
+                        {pkg.usdSavingsLabel && <span>{pkg.usdSavingsLabel}</span>}
+                      </p>
+                    ) : null
                   ) : (
                     <p
                       className={`mt-1.5 text-xs ${

@@ -2,12 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { Footer } from './components/Footer.tsx';
 import { HomeView } from './components/HomeView.tsx';
+import { AboutView } from './components/AboutView.tsx';
 import { ServicesView } from './components/ServicesView.tsx';
+import { ServiceDetailView } from './components/ServiceDetailView.tsx';
 import { PackagesSection } from './components/PackagesSection.tsx';
 import { WorkSection } from './components/WorkSection.tsx';
 import { ProcessView } from './components/ProcessView.tsx';
+import { FaqView } from './components/FaqView.tsx';
 import { BookingView } from './components/BookingView.tsx';
 import { ContactView } from './components/ContactView.tsx';
+import { AuthView } from './components/AuthView.tsx';
+import { ResetPasswordView } from './components/ResetPasswordView.tsx';
 import { PortalView } from './components/PortalView.tsx';
 import { AdminView } from './components/AdminView.tsx';
 import { DeliveryView } from './components/DeliveryView.tsx';
@@ -19,6 +24,7 @@ import {
   PROCESS_STEPS,
   SERVICES,
   SHOWCASE_PROJECTS,
+  WHY_CHOOSE_ITEMS,
 } from './lib/catalog.ts';
 import { applyRouteSeo } from './lib/seo.ts';
 import { apiFetch, readApiJson, stripBase, toRoutePath } from './lib/asset.ts';
@@ -32,12 +38,22 @@ import type {
 
 const VALID_ROUTES: PageRoute[] = [
   '/',
+  '/about',
   '/services',
+  '/services/web-design',
+  '/services/booking-portals',
+  '/services/seo-foundations',
+  '/services/delivery-qa',
+  '/why-us',
   '/packages',
   '/work',
   '/process',
+  '/faq',
   '/booking',
   '/contact',
+  '/signin',
+  '/signup',
+  '/reset-password',
   '/portal',
   '/admin',
   '/delivery',
@@ -115,6 +131,18 @@ export default function App() {
     [navigate]
   );
 
+  const handleSignOut = useCallback(() => {
+    if (customerToken) {
+      apiFetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${customerToken}` },
+      }).catch(() => {});
+    }
+    setCustomerToken(null);
+    setCustomerUser(null);
+    navigate('/');
+  }, [customerToken, navigate]);
+
   const velocityProject = SHOWCASE_PROJECTS.find(
     (p) => p.id === 'velocity-auto-demo'
   );
@@ -128,12 +156,19 @@ export default function App() {
         Skip to main content
       </a>
 
-      <Header route={route} onNavigate={navigate} isScrolled={isScrolled} />
+      <Header
+        route={route}
+        onNavigate={navigate}
+        isScrolled={isScrolled}
+        user={customerUser}
+        onSignOut={handleSignOut}
+      />
 
       <main id="main-content" className="flex-1">
         {route === '/' && (
           <HomeView
             services={SERVICES}
+            whyChooseItems={WHY_CHOOSE_ITEMS}
             packages={PACKAGES}
             projects={SHOWCASE_PROJECTS}
             processSteps={PROCESS_STEPS}
@@ -146,8 +181,24 @@ export default function App() {
           />
         )}
 
+        {(route === '/about' || route === '/why-us') && (
+          <AboutView
+            mode={route === '/about' ? 'about' : 'why-us'}
+            whyChooseItems={WHY_CHOOSE_ITEMS}
+            onNavigate={navigate}
+          />
+        )}
+
         {route === '/services' && (
           <ServicesView services={SERVICES} onNavigate={navigate} />
+        )}
+
+        {SERVICES.some((s) => s.route === route) && (
+          <ServiceDetailView
+            service={SERVICES.find((s) => s.route === route)!}
+            allServices={SERVICES}
+            onNavigate={navigate}
+          />
         )}
 
         {route === '/packages' && (
@@ -180,6 +231,8 @@ export default function App() {
           />
         )}
 
+        {route === '/faq' && <FaqView faqs={FAQS} />}
+
         {route === '/booking' && (
           <BookingView
             defaultPackage={selectedPackage}
@@ -189,13 +242,22 @@ export default function App() {
           />
         )}
 
-        {route === '/contact' && (
-          <ContactView
-            defaultPackage={selectedPackage}
-            currency={currency}
-            authToken={customerToken}
-            config={businessConfig}
+        {route === '/contact' && <ContactView config={businessConfig} />}
+
+        {(route === '/signin' || route === '/signup') && (
+          <AuthView
+            mode={route === '/signin' ? 'signin' : 'signup'}
+            existingUser={customerUser}
+            onAuthSuccess={(tok, usr) => {
+              setCustomerToken(tok);
+              setCustomerUser(usr);
+            }}
+            onNavigate={navigate}
           />
+        )}
+
+        {route === '/reset-password' && (
+          <ResetPasswordView onNavigate={navigate} />
         )}
 
         {route === '/portal' && (
