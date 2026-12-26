@@ -7,7 +7,7 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
-import { readApiJson } from '../lib/asset.ts';
+import { apiFetch, readApiJson } from '../lib/asset.ts';
 import type {
   AdminOverviewResponse,
   BookingStatus,
@@ -41,7 +41,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     let active = true;
     async function checkStatus() {
       try {
-        const res = await fetch('/api/admin/status');
+        const res = await apiFetch('/api/admin/status');
         const data = await readApiJson<{
           configured?: boolean;
           managedByEnv?: boolean;
@@ -49,9 +49,16 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
         if (active) {
           setConfigured(Boolean(data.configured));
           setManagedByEnv(Boolean(data.managedByEnv));
+          setAuthError(null);
         }
-      } catch {
-        // Keep safe default
+      } catch (err) {
+        if (active) {
+          setAuthError(
+            err instanceof Error
+              ? err.message
+              : 'Could not reach the backend server.'
+          );
+        }
       } finally {
         if (active) setStatusLoading(false);
       }
@@ -66,7 +73,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     setLoadingData(true);
     setDataError(null);
     try {
-      const res = await fetch('/api/admin/overview', {
+      const res = await apiFetch('/api/admin/overview', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await readApiJson<AdminOverviewResponse & { error?: string }>(res);
@@ -108,7 +115,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     }
     setAuthBusy(true);
     try {
-      const res = await fetch('/api/admin/setup', {
+      const res = await apiFetch('/api/admin/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
@@ -133,7 +140,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     setAuthError(null);
     setAuthBusy(true);
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await apiFetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password }),
@@ -153,7 +160,7 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
 
   async function handleLogout() {
     if (adminToken) {
-      await fetch('/api/auth/logout', {
+      await apiFetch('/api/auth/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${adminToken}` },
       }).catch(() => {});
@@ -167,8 +174,9 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
     updates: { status?: EnquiryStatus; adminNotes?: string }
   ) {
     if (!adminToken) return;
+    setDataError(null);
     try {
-      const res = await fetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -176,7 +184,12 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
         },
         body: JSON.stringify(updates),
       });
-      if (!res.ok) throw new Error('Failed to update enquiry.');
+      if (!res.ok) {
+        const errData = await readApiJson<{ error?: string }>(res).catch(() => ({
+          error: 'Failed to update enquiry.',
+        }));
+        throw new Error(errData.error || 'Failed to update enquiry.');
+      }
       await loadOverview(adminToken);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Update failed.');
@@ -185,12 +198,18 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
 
   async function deleteEnquiry(id: string) {
     if (!adminToken) return;
+    setDataError(null);
     try {
-      const res = await fetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/admin/enquiries/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
-      if (!res.ok) throw new Error('Failed to delete enquiry.');
+      if (!res.ok) {
+        const errData = await readApiJson<{ error?: string }>(res).catch(() => ({
+          error: 'Failed to delete enquiry.',
+        }));
+        throw new Error(errData.error || 'Failed to delete enquiry.');
+      }
       await loadOverview(adminToken);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Delete failed.');
@@ -199,8 +218,9 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
 
   async function updateBookingStatus(id: string, status: BookingStatus) {
     if (!adminToken) return;
+    setDataError(null);
     try {
-      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -208,7 +228,12 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
         },
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error('Failed to update booking.');
+      if (!res.ok) {
+        const errData = await readApiJson<{ error?: string }>(res).catch(() => ({
+          error: 'Failed to update booking.',
+        }));
+        throw new Error(errData.error || 'Failed to update booking.');
+      }
       await loadOverview(adminToken);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Update failed.');
@@ -217,12 +242,18 @@ export function AdminView({ adminToken, onAdminTokenChange }: AdminViewProps) {
 
   async function deleteBooking(id: string) {
     if (!adminToken) return;
+    setDataError(null);
     try {
-      const res = await fetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/admin/bookings/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${adminToken}` },
       });
-      if (!res.ok) throw new Error('Failed to delete booking.');
+      if (!res.ok) {
+        const errData = await readApiJson<{ error?: string }>(res).catch(() => ({
+          error: 'Failed to delete booking.',
+        }));
+        throw new Error(errData.error || 'Failed to delete booking.');
+      }
       await loadOverview(adminToken);
     } catch (err) {
       setDataError(err instanceof Error ? err.message : 'Delete failed.');

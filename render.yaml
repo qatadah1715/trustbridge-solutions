@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: trustbridge-solutions-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build:server
+    startCommand: npm run start:server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_ONLY
+        value: "true"
+      - key: ALLOWED_ORIGINS
+        value: https://qatadah1715.github.io
+      - key: CONTACT_RECEIVER_EMAIL
+        value: qatadah1715@gmail.com
+      - key: BUSINESS_PHONE_NUMBER
+        value: "+94722999820"
+      - key: BUSINESS_WHATSAPP_NUMBER
+        value: "94722999820"
+      - key: ADMIN_PASSCODE
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: DATA_DIR
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false

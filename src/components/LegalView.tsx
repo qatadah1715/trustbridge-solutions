@@ -1,3 +1,5 @@
+import { CONTACT_EMAIL, buildEmailUrl } from '../lib/contact.ts';
+
 interface LegalViewProps {
   type: 'privacy' | 'terms';
 }
@@ -54,10 +56,10 @@ export function LegalView({ type }: LegalViewProps) {
                 To request access to, correction of, or deletion of your enquiry or
                 account data, email{' '}
                 <a
-                  href="mailto:qatadah1715@gmail.com"
+                  href={buildEmailUrl()}
                   className="text-[#0046ad] underline"
                 >
-                  qatadah1715@gmail.com
+                  {CONTACT_EMAIL}
                 </a>
                 . Replace this address and add your applicable regional privacy terms
                 before publishing.

@@ -6,7 +6,10 @@ import {
   Search,
   Layers,
   ChevronDown,
+  Mail,
+  MessageSquare,
 } from 'lucide-react';
+import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import { SafeImage } from './SafeImage.tsx';
 import { PackagesSection } from './PackagesSection.tsx';
 import { WorkSection } from './WorkSection.tsx';
@@ -117,14 +120,23 @@ export function HomeView({
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onNavigate('/booking')}
+              <a
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-lg shadow-orange-950/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff9c1a]"
               >
-                Book Consultation
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                Chat on WhatsApp
+              </a>
+
+              <a
+                href={buildEmailUrl()}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-white/10 hover:bg-white/18 border border-white/25 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Email Us
+              </a>
 
               <button
                 type="button"
@@ -320,19 +332,27 @@ export function HomeView({
               Turn your project brief into a clear, deployable plan.
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed">
-              Send your goals via our enquiry form or reserve a consultation slot. All
-              submissions persist directly to the backend with instant reference tracking.
+              Reach out directly on WhatsApp or by email for a quick reply—or send your
+              full project brief through our contact form.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => onNavigate('/booking')}
+            <a
+              href={buildWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              Book Consultation
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+              Chat on WhatsApp
+            </a>
+            <a
+              href={buildEmailUrl()}
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              Email Us
+            </a>
             <button
               type="button"
               onClick={() => onNavigate('/contact')}

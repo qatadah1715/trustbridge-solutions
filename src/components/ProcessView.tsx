@@ -1,4 +1,5 @@
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ChevronDown, Mail, MessageSquare } from 'lucide-react';
+import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import type { FaqItem, PageRoute } from '../lib/types.ts';
 
 interface ProcessViewProps {
@@ -7,7 +8,7 @@ interface ProcessViewProps {
   onNavigate: (route: PageRoute) => void;
 }
 
-export function ProcessView({ steps, faqs, onNavigate }: ProcessViewProps) {
+export function ProcessView({ steps, faqs }: ProcessViewProps) {
   return (
     <section className="pt-28 pb-20 sm:pt-32 sm:pb-24 bg-slate-50 min-h-[80vh]">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-16">
@@ -69,14 +70,24 @@ export function ProcessView({ steps, faqs, onNavigate }: ProcessViewProps) {
             <p className="text-sm text-slate-600">
               Ready to outline your scope and schedule?
             </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('/booking')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold cursor-pointer transition-colors"
-            >
-              Book Consultation
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold cursor-pointer transition-colors"
+              >
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                Chat on WhatsApp
+              </a>
+              <a
+                href={buildEmailUrl()}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Email Us
+              </a>
+            </div>
           </div>
         </div>
       </div>

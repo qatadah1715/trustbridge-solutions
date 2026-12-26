@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LogOut, AlertCircle, CalendarDays, FileText } from 'lucide-react';
-import { readApiJson } from '../lib/asset.ts';
+import { LogOut, AlertCircle, CalendarDays, FileText, Mail, MessageSquare } from 'lucide-react';
+import { apiFetch, readApiJson } from '../lib/asset.ts';
+import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import type {
   AuthUser,
   BookingRecord,
@@ -38,7 +39,7 @@ export function PortalView({
     setDataLoading(true);
     setDataError(null);
     try {
-      const res = await fetch('/api/portal/me', {
+      const res = await apiFetch('/api/portal/me', {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
       const data = await readApiJson<{
@@ -78,7 +79,7 @@ export function PortalView({
         mode === 'login'
           ? { email, password }
           : { name, business, email, password };
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -102,7 +103,7 @@ export function PortalView({
 
   async function handleLogout() {
     if (token) {
-      await fetch('/api/auth/logout', {
+      await apiFetch('/api/auth/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
@@ -115,7 +116,7 @@ export function PortalView({
   async function cancelBooking(id: string) {
     if (!token) return;
     try {
-      const res = await fetch(`/api/portal/bookings/${encodeURIComponent(id)}/cancel`, {
+      const res = await apiFetch(`/api/portal/bookings/${encodeURIComponent(id)}/cancel`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -307,13 +308,22 @@ export function PortalView({
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('/booking')}
-              className="px-4 py-2.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-xs font-semibold cursor-pointer transition-colors"
+            <a
+              href={buildWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-xs font-semibold cursor-pointer transition-colors"
             >
-              Book Consultation
-            </button>
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              Chat on WhatsApp
+            </a>
+            <a
+              href={buildEmailUrl()}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+              Email Us
+            </a>
             <button
               type="button"
               onClick={handleLogout}
@@ -349,13 +359,24 @@ export function PortalView({
                   <p className="text-sm text-slate-500">
                     No consultations scheduled under {user.email} yet.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/booking')}
-                    className="px-4 py-2 rounded-lg bg-[#07152e] text-white text-xs font-semibold cursor-pointer"
-                  >
-                    Schedule First Call
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <a
+                      href={buildWhatsAppUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#07152e] hover:bg-[#0046ad] text-white text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      Chat on WhatsApp
+                    </a>
+                    <a
+                      href={buildEmailUrl()}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                      Email Us
+                    </a>
+                  </div>
                 </div>
               ) : (
                 <div className="divide-y divide-slate-200">

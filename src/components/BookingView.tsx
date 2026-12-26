@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, Clock, CheckCircle2, AlertCircle, Info } from 'lucide-react';
-import { readApiJson } from '../lib/asset.ts';
+import { apiFetch, readApiJson } from '../lib/asset.ts';
 import type { PackageTier, PageRoute, PublicBusinessConfig } from '../lib/types.ts';
 
 interface BookingViewProps {
@@ -65,7 +65,7 @@ export function BookingView({
       setSlotsError(null);
       setSelectedTime('');
       try {
-        const res = await fetch(
+        const res = await apiFetch(
           `/api/bookings/available-slots?date=${encodeURIComponent(date)}`
         );
         const data = await readApiJson<{ slots?: SlotInfo[]; error?: string }>(res);
@@ -107,7 +107,7 @@ export function BookingView({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-      const res = await fetch('/api/bookings', {
+      const res = await apiFetch('/api/bookings', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -144,11 +144,11 @@ export function BookingView({
       });
 
       // Refresh slot availability so the just-booked slot immediately locks
-      const refresh = await fetch(
+      const refresh = await apiFetch(
         `/api/bookings/available-slots?date=${encodeURIComponent(date)}`
       );
       if (refresh.ok) {
-        const refreshed = (await refresh.json()) as { slots?: SlotInfo[] };
+        const refreshed = await readApiJson<{ slots?: SlotInfo[] }>(refresh);
         if (Array.isArray(refreshed.slots)) setSlots(refreshed.slots);
       }
       setSelectedTime('');

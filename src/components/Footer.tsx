@@ -1,6 +1,13 @@
 import { Mail, Phone, MessageSquare, MapPin } from 'lucide-react';
 import { BrandMark } from './BrandMark.tsx';
 import { withBase } from '../lib/asset.ts';
+import {
+  CONTACT_EMAIL,
+  buildEmailUrl,
+  buildTelUrl,
+  buildWhatsAppUrl,
+  formatWhatsAppDisplay,
+} from '../lib/contact.ts';
 import type { PageRoute, PublicBusinessConfig } from '../lib/types.ts';
 
 interface FooterProps {
@@ -9,7 +16,12 @@ interface FooterProps {
 }
 
 export function Footer({ onNavigate, config }: FooterProps) {
-  const email = config?.email || 'qatadah1715@gmail.com';
+  const email = config?.email || CONTACT_EMAIL;
+  const emailUrl = buildEmailUrl(email);
+  const whatsappUrl = buildWhatsAppUrl(config?.whatsappNumber);
+  const whatsappDisplay = formatWhatsAppDisplay(config?.whatsappNumber);
+  const phoneUrl = buildTelUrl(config?.phoneNumber);
+  const phoneDisplay = formatWhatsAppDisplay(config?.phoneNumber || config?.whatsappNumber);
   const year = new Date().getFullYear();
 
   return (
@@ -44,7 +56,6 @@ export function Footer({ onNavigate, config }: FooterProps) {
                   ['Packages & Pricing', '/packages'],
                   ['Selected Work', '/work'],
                   ['Our Process', '/process'],
-                  ['Book Consultation', '/booking'],
                 ] as Array<[string, PageRoute]>
               ).map(([label, target]) => (
                 <li key={target}>
@@ -57,6 +68,16 @@ export function Footer({ onNavigate, config }: FooterProps) {
                   </button>
                 </li>
               ))}
+              <li>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-300 hover:text-white transition-colors"
+                >
+                  Chat on WhatsApp
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -94,7 +115,7 @@ export function Footer({ onNavigate, config }: FooterProps) {
               <li className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-[#ff9c1a] mt-0.5 shrink-0" aria-hidden="true" />
                 <a
-                  href={`mailto:${email}`}
+                  href={emailUrl}
                   className="text-slate-200 hover:text-white transition-colors break-all"
                 >
                   {email}
@@ -103,10 +124,10 @@ export function Footer({ onNavigate, config }: FooterProps) {
               <li className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#ff9c1a] mt-0.5 shrink-0" aria-hidden="true" />
                 <a
-                  href={`tel:${(config?.phoneNumber || '+94722999820').replace(/\s+/g, '')}`}
+                  href={phoneUrl}
                   className="text-slate-200 hover:text-white transition-colors tabular-nums"
                 >
-                  {config?.phoneNumber || '+94722999820'}
+                  {phoneDisplay}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
@@ -115,12 +136,12 @@ export function Footer({ onNavigate, config }: FooterProps) {
                   aria-hidden="true"
                 />
                 <a
-                  href={`https://wa.me/${config?.whatsappNumber || '94722999820'}`}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-slate-200 hover:text-white transition-colors"
                 >
-                  WhatsApp · <span className="tabular-nums">+{config?.whatsappNumber || '94722999820'}</span>
+                  WhatsApp · <span className="tabular-nums">{whatsappDisplay}</span>
                 </a>
               </li>
               <li className="flex items-start gap-2.5">

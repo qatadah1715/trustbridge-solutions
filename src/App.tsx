@@ -21,7 +21,7 @@ import {
   SHOWCASE_PROJECTS,
 } from './lib/catalog.ts';
 import { applyRouteSeo } from './lib/seo.ts';
-import { readApiJson, stripBase, toRoutePath } from './lib/asset.ts';
+import { apiFetch, readApiJson, stripBase, toRoutePath } from './lib/asset.ts';
 import type {
   AuthUser,
   Currency,
@@ -92,7 +92,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/catalog')
+    apiFetch('/api/catalog', {}, 15000)
       .then((res) => (res.ok ? readApiJson<{ business?: PublicBusinessConfig }>(res) : null))
       .then((data) => {
         if (active && data?.business) {

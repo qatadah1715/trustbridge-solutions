@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Mail, Menu, MessageSquare, X } from 'lucide-react';
 import { BrandMark } from './BrandMark.tsx';
+import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import type { PageRoute } from '../lib/types.ts';
 
 interface HeaderProps {
@@ -80,13 +81,15 @@ export function Header({ route, onNavigate, isScrolled }: HeaderProps) {
 
         {/* Zone 3: Single primary CTA (+ mobile menu trigger) */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleLink('/booking')}
-            className="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff9c1a]"
+          <a
+            href={buildWhatsAppUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff9c1a]"
           >
-            Book Call
-          </button>
+            <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+            Chat on WhatsApp
+          </a>
 
           <button
             type="button"
@@ -151,14 +154,25 @@ export function Header({ route, onNavigate, isScrolled }: HeaderProps) {
             >
               Contact
             </button>
-            <div className="pt-3 mt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => handleLink('/booking')}
-                className="w-full py-3.5 px-4 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold text-center cursor-pointer transition-colors"
+            <div className="pt-3 mt-2 border-t border-slate-100 flex flex-col gap-2">
+              <a
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-sm font-semibold text-center cursor-pointer transition-colors"
               >
-                Book Consultation
-              </button>
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                Chat on WhatsApp
+              </a>
+              <a
+                href={buildEmailUrl()}
+                onClick={() => setMobileOpen(false)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold text-center cursor-pointer transition-colors"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Email Us
+              </a>
             </div>
           </nav>
         </div>

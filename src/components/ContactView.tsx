@@ -7,7 +7,14 @@ import {
   AlertCircle,
   CreditCard,
 } from 'lucide-react';
-import { readApiJson } from '../lib/asset.ts';
+import { apiFetch, readApiJson } from '../lib/asset.ts';
+import {
+  CONTACT_EMAIL,
+  buildEmailUrl,
+  buildTelUrl,
+  buildWhatsAppUrl,
+  formatWhatsAppDisplay,
+} from '../lib/contact.ts';
 import type { Currency, PackageTier, PublicBusinessConfig } from '../lib/types.ts';
 
 interface ContactViewProps {
@@ -62,7 +69,7 @@ export function ContactView({
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
-      const res = await fetch('/api/enquiries', {
+      const res = await apiFetch('/api/enquiries', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -105,7 +112,7 @@ export function ContactView({
     setPaymentChecking(true);
     setPaymentNotice(null);
     try {
-      const res = await fetch('/api/payment/create-intent', {
+      const res = await apiFetch('/api/payment/create-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ packageTier }),
@@ -123,7 +130,12 @@ export function ContactView({
     }
   }
 
-  const businessEmail = config?.email || 'qatadah1715@gmail.com';
+  const businessEmail = config?.email || CONTACT_EMAIL;
+  const emailUrl = buildEmailUrl(businessEmail);
+  const whatsappUrl = buildWhatsAppUrl(config?.whatsappNumber);
+  const whatsappDisplay = formatWhatsAppDisplay(config?.whatsappNumber);
+  const phoneUrl = buildTelUrl(config?.phoneNumber);
+  const phoneDisplay = formatWhatsAppDisplay(config?.phoneNumber || config?.whatsappNumber);
 
   return (
     <section className="pt-28 pb-20 sm:pt-32 sm:pb-24 bg-slate-50 min-h-[80vh]">
@@ -354,18 +366,47 @@ export function ContactView({
 
           {/* Direct Channels + Payment Setup Transparency */}
           <aside className="lg:col-span-4 space-y-5">
-            <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
+            <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5">
               <h2 className="font-display font-bold text-lg text-[#07152e]">
                 Direct Channels
               </h2>
 
               <div className="space-y-4 text-sm">
                 <div className="flex items-start gap-3">
-                  <Mail className="w-4 h-4 text-[#0046ad] mt-1 shrink-0" aria-hidden="true" />
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Chat on WhatsApp"
+                    className="w-9 h-9 rounded-lg bg-orange-50 border border-orange-200 text-[#f46a00] hover:bg-[#f46a00] hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                  <div>
+                    <p className="font-medium text-slate-900">WhatsApp</p>
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#0046ad] hover:underline tabular-nums"
+                    >
+                      {whatsappDisplay}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <a
+                    href={emailUrl}
+                    aria-label="Email TrustBridge Solutions"
+                    className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-200 text-[#0046ad] hover:bg-[#0046ad] hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <Mail className="w-4 h-4" aria-hidden="true" />
+                  </a>
                   <div>
                     <p className="font-medium text-slate-900">Email</p>
                     <a
-                      href={`mailto:${businessEmail}`}
+                      href={emailUrl}
                       className="text-[#0046ad] hover:underline break-all"
                     >
                       {businessEmail}
@@ -374,35 +415,42 @@ export function ContactView({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Phone className="w-4 h-4 text-[#0046ad] mt-1 shrink-0" aria-hidden="true" />
+                  <a
+                    href={phoneUrl}
+                    aria-label="Call TrustBridge Solutions"
+                    className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 text-[#07152e] hover:bg-[#07152e] hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    <Phone className="w-4 h-4" aria-hidden="true" />
+                  </a>
                   <div>
                     <p className="font-medium text-slate-900">Phone</p>
                     <a
-                      href={`tel:${(config?.phoneNumber || '+94722999820').replace(/\s+/g, '')}`}
+                      href={phoneUrl}
                       className="text-[#0046ad] hover:underline tabular-nums"
                     >
-                      {config?.phoneNumber || '+94722999820'}
+                      {phoneDisplay}
                     </a>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-start gap-3">
-                  <MessageSquare
-                    className="w-4 h-4 text-[#0046ad] mt-1 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <p className="font-medium text-slate-900">WhatsApp</p>
-                    <a
-                      href={`https://wa.me/${config?.whatsappNumber || '94722999820'}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#0046ad] hover:underline"
-                    >
-                      Message on WhatsApp (<span className="tabular-nums">+{config?.whatsappNumber || '94722999820'}</span>)
-                    </a>
-                  </div>
-                </div>
+              <div className="pt-2 border-t border-slate-100 flex flex-col gap-2.5">
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#f46a00] hover:bg-[#dc5e00] text-white text-xs font-semibold transition-colors"
+                >
+                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                  Chat on WhatsApp
+                </a>
+                <a
+                  href={emailUrl}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+                >
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                  Email Us
+                </a>
               </div>
             </div>
 

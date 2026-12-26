@@ -3,7 +3,6 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import {
   PACKAGES,
   SERVICES,
@@ -26,9 +25,44 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
+const API_ONLY = process.env.API_ONLY === 'true';
 const ROOT_DIR = process.cwd();
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT_DIR, 'data'));
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
+
+const DEFAULT_ALLOWED_ORIGINS = ['https://qatadah1715.github.io'];
+
+function normalizeOrigin(raw: string): string | null {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function getAllowedOrigins(): Set<string> {
+  const allowed = new Set<string>(DEFAULT_ALLOWED_ORIGINS);
+  const envOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((entry) => normalizeOrigin(entry))
+    .filter((entry): entry is string => Boolean(entry));
+  for (const origin of envOrigins) {
+    allowed.add(origin);
+  }
+  const appUrlOrigin = normalizeOrigin(process.env.APP_URL || '');
+  if (appUrlOrigin && !(process.env.APP_URL || '').includes('MY_APP_URL')) {
+    allowed.add(appUrlOrigin);
+  }
+  if (!isProduction) {
+    allowed.add(`http://localhost:${PORT}`);
+    allowed.add(`http://127.0.0.1:${PORT}`);
+    allowed.add('http://localhost:5173');
+    allowed.add('http://127.0.0.1:5173');
+  }
+  return allowed;
+}
 
 interface StoredUser extends AuthUser {
   passwordHash: string;
@@ -269,7 +303,6 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '256kb' }));
 
   // Baseline security headers (avoiding X-Frame-Options for iframe preview compatibility)
   app.use((_req, res, next) => {
@@ -278,6 +311,36 @@ async function startServer() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
+
+  // Strict allowlist CORS for /api/* (placed before body parser so 400/413 responses retain CORS headers)
+  const allowedOrigins = getAllowedOrigins();
+  app.use('/api', (req, res, next) => {
+    const requestOrigin =
+      typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+    if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader(
+        'Access-Control-Allow-Methods',
+        'GET,POST,PATCH,PUT,DELETE,OPTIONS'
+      );
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
+
+    if (req.method === 'OPTIONS') {
+      if (requestOrigin && !allowedOrigins.has(requestOrigin)) {
+        res.status(403).json({ error: 'Origin not allowed by CORS policy.' });
+        return;
+      }
+      res.status(204).end();
+      return;
+    }
+
+    next();
+  });
+
+  app.use(express.json({ limit: '256kb' }));
 
   // Dynamic robots.txt and sitemap.xml
   app.get('/robots.txt', (req, res) => {
@@ -314,7 +377,12 @@ async function startServer() {
 
   // Health & catalog
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'TrustBridge Solutions API' });
+    res.json({
+      ok: true,
+      service: 'TrustBridge Solutions API',
+      mode: API_ONLY ? 'api-only' : isProduction ? 'production' : 'development',
+      uptimeSeconds: Math.floor(process.uptime()),
+    });
   });
 
   app.get('/api/catalog', (_req, res) => {
@@ -895,39 +963,90 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
-  // Vite dev middleware or production static build
-  if (!isProduction) {
+  // API-only mode (Render backend) vs Vite dev middleware vs static production build
+  const distDir = path.resolve(ROOT_DIR, 'dist');
+  const distIndexPath = path.resolve(distDir, 'index.html');
+  const hasFrontendBuild =
+    fs.existsSync(distIndexPath) && distIndexPath.startsWith(distDir + path.sep);
+
+  if (API_ONLY) {
+    app.get('/', (_req, res) => {
+      res.json({
+        ok: true,
+        service: 'TrustBridge Solutions API',
+        mode: 'api-only',
+        health: '/api/health',
+        catalog: '/api/catalog',
+      });
+    });
+    app.use((_req, res) => {
+      res.status(404).json({ error: 'Route not found on API-only server.' });
+    });
+  } else if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(ROOT_DIR, 'dist');
+  } else if (hasFrontendBuild) {
     app.use(express.static(distDir, { index: false }));
     app.use((req, res, next) => {
       if (req.method !== 'GET') {
         next();
         return;
       }
-      const indexPath = path.resolve(distDir, 'index.html');
-      if (fs.existsSync(indexPath) && indexPath.startsWith(distDir + path.sep)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(404).send('Production build not found. Run npm run build.');
-      }
+      res.sendFile(distIndexPath);
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.json({
+        ok: true,
+        service: 'TrustBridge Solutions API',
+        mode: 'api-only',
+        health: '/api/health',
+        catalog: '/api/catalog',
+      });
     });
   }
 
-  // Centralized error handler without leaking stack traces
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    console.error('[server error]', err.message);
-    res.status(500).json({ error: 'An unexpected server error occurred.' });
+  // Centralized error handler (handles malformed JSON cleanly, never leaks stack traces)
+  app.use(
+    (
+      err: Error & { status?: number; type?: string },
+      _req: Request,
+      res: Response,
+      _next: NextFunction
+    ) => {
+      if (err.type === 'entity.parse.failed' || err.status === 400) {
+        res.status(400).json({ error: 'Invalid JSON request body.' });
+        return;
+      }
+      if (err.type === 'entity.too.large' || err.status === 413) {
+        res.status(413).json({ error: 'Request payload is too large.' });
+        return;
+      }
+      console.error('[server error]', err.message);
+      res.status(500).json({ error: 'An unexpected server error occurred.' });
+    }
+  );
+
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      `TrustBridge Solutions server running on http://0.0.0.0:${PORT} (mode: ${
+        API_ONLY ? 'api-only' : isProduction ? 'production' : 'development'
+      })`
+    );
+    console.log(`CORS allowed origins: ${Array.from(allowedOrigins).join(', ')}`);
   });
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`TrustBridge Solutions server running on http://localhost:${PORT}`);
-  });
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down gracefully...`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

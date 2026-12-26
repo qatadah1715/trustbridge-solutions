@@ -1,5 +1,6 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Mail, MessageSquare } from 'lucide-react';
 import { SafeImage } from './SafeImage.tsx';
+import { buildEmailUrl, buildWhatsAppUrl } from '../lib/contact.ts';
 import type { PageRoute, ServiceItem } from '../lib/types.ts';
 
 interface ServicesViewProps {
@@ -33,13 +34,22 @@ export function ServicesView({ services, onNavigate }: ServicesViewProps) {
                 Compare Packages
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/booking')}
-                className="px-6 py-3 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold cursor-pointer transition-colors"
+              <a
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold cursor-pointer transition-colors"
               >
-                Book Discovery Call
-              </button>
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                Chat on WhatsApp
+              </a>
+              <a
+                href={buildEmailUrl()}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 text-sm font-semibold cursor-pointer transition-colors"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Email Us
+              </a>
             </div>
           </div>
 
